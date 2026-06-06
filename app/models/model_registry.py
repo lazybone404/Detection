@@ -1,0 +1,61 @@
+import threading
+from collections import OrderedDict
+
+from ..utils.exceptions import NotFoundError
+from ..utils.logger import logger
+
+
+
+MODEL_REGISTRY = {}
+MODEL_CACHE = OrderedDict()
+MODEL_LOCK = threading.Lock()
+MAX_MODELS = 3
+
+
+def register_model(name):
+    def decorator(loader):
+        MODEL_REGISTRY[name] = loader
+        return loader
+    return decorator
+
+
+def register_custom_model(name, model):
+    with MODEL_LOCK:
+        _evict_if_needed()
+        MODEL_CACHE[name] = model
+        MODEL_CACHE.move_to_end(name)
+
+    logger.info(f"注册自定义模型: {name}")
+
+
+def _evict_if_needed():
+    while len(MODEL_CACHE) >= MAX_MODELS:
+        removed, _ = MODEL_CACHE.popitem(last=False)
+        logger.warning(f"移除模型缓存: {removed}")
+
+
+def get_model(name):
+    with MODEL_LOCK:
+
+        # 命中缓存
+        if name in MODEL_CACHE:
+            MODEL_CACHE.move_to_end(name)
+            return MODEL_CACHE[name]
+
+        # 未注册
+        if name not in MODEL_REGISTRY:
+            raise NotFoundError(f"模型不存在: {name}")
+
+        logger.info(f"加载模型: {name}")
+
+        _evict_if_needed()
+
+        model = MODEL_REGISTRY[name]()
+        MODEL_CACHE[name] = model
+        MODEL_CACHE.move_to_end(name)
+
+        return model
+
+
+def list_models():
+    return list(set(MODEL_REGISTRY.keys()) | set(MODEL_CACHE.keys()))

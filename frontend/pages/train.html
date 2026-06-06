@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>模型训练</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-8">
+
+<div class="max-w-5xl mx-auto bg-white p-6 rounded-xl shadow">
+
+    <h1 class="text-2xl font-bold mb-6">YOLO 模型训练</h1>
+
+    <!-- ================= 数据集选择 ================= -->
+    <div class="mb-4">
+        <label class="font-semibold" title="选择已经上传的数据集">
+            数据集选择
+        </label>
+
+        <select id="datasetSelect" class="w-full border p-2 mt-1">
+            <option value="">请选择数据集</option>
+        </select>
+
+        <input type="hidden" id="datasetPath">
+    </div>
+
+    <!-- ================= 模型来源 ================= -->
+    <div class="mb-4">
+        <label class="font-semibold" title="选择使用预训练模型或上传自定义模型">
+            模型来源
+        </label>
+
+        <select id="modelSource" class="w-full border p-2 mt-1">
+            <option value="local">本地模型（YOLO预训练）</option>
+            <option value="upload">上传模型</option>
+        </select>
+    </div>
+
+    <!-- ================= 模型大小 ================= -->
+    <div class="mb-4">
+        <label class="font-semibold" title="模型规模：n最快 x最强">
+            模型大小
+        </label>
+
+        <select id="modelSize" class="w-full border p-2 mt-1">
+            <option value="n">n（最快）</option>
+            <option value="s">s</option>
+            <option value="m">m</option>
+            <option value="l">l</option>
+            <option value="x">x（最强）</option>
+        </select>
+    </div>
+
+    <!-- ================= 上传模型 ================= -->
+    <div class="mb-4" id="uploadModelBox">
+        <label class="font-semibold" title="上传自定义权重模型文件">
+            上传模型（可选）
+        </label>
+        <input type="file" id="modelFile" class="w-full mt-1 border p-2">
+    </div>
+
+    <!-- ================= 参数区域 ================= -->
+    <div class="grid grid-cols-2 gap-4">
+
+        <div>
+            <label class="font-semibold" title="模型名称：用于区分训练任务">
+                模型名称
+            </label>
+            <input id="modelName" value="exp" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="训练轮数：推荐 50~300">
+                epochs
+            </label>
+            <input id="epochs" value="100" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="batch size：显存越大可调越高">
+                batch size
+            </label>
+            <input id="batch" value="16" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="输入图片尺寸（默认640）">
+                imgsz
+            </label>
+            <input id="imgsz" value="640" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="学习率：影响收敛速度">
+                lr0
+            </label>
+            <input id="lr0" value="0.01" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="动量参数">
+                momentum
+            </label>
+            <input id="momentum" value="0.937" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="防止过拟合的权重衰减">
+                weight_decay
+            </label>
+            <input id="weight_decay" value="0.0005" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="优化器：SGD / Adam">
+                optimizer
+            </label>
+            <input id="optimizer" value="SGD" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="warmup阶段轮数">
+                warmup_epochs
+            </label>
+            <input id="warmup_epochs" value="3" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="warmup动量">
+                warmup_momentum
+            </label>
+            <input id="warmup_momentum" value="0.8" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="warmup学习率">
+                warmup_bias_lr
+            </label>
+            <input id="warmup_bias_lr" value="0.1" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="色调增强">
+                hsv_h
+            </label>
+            <input id="hsv_h" value="0.015" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="饱和度增强">
+                hsv_s
+            </label>
+            <input id="hsv_s" value="0.7" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="亮度增强">
+                hsv_v
+            </label>
+            <input id="hsv_v" value="0.4" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="IoU阈值">
+                iou_t
+            </label>
+            <input id="iou_t" value="0.2" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="分类损失权重">
+                cls_pw
+            </label>
+            <input id="cls_pw" value="1.0" class="border p-2 w-full">
+        </div>
+
+        <div>
+            <label class="font-semibold" title="训练输出目录">
+                project
+            </label>
+            <input id="project" value="runs" class="border p-2 w-full">
+        </div>
+
+    </div>
+
+    <!-- ================= 开关 ================= -->
+    <div class="mt-6 space-y-2">
+
+        <label class="block"><input type="checkbox" id="mosaic"> Mosaic增强</label>
+        <label class="block"><input type="checkbox" id="mixup"> MixUp增强</label>
+        <label class="block"><input type="checkbox" id="augment" checked> 数据增强</label>
+        <label class="block"><input type="checkbox" id="rect"> 矩形训练</label>
+        <label class="block"><input type="checkbox" id="cache"> 图像缓存</label>
+
+    </div>
+
+    <!-- ================= 按钮 ================= -->
+    <div class="mt-6 flex gap-3">
+
+        <button id="trainBtn" class="bg-blue-500 text-white px-4 py-2 rounded">
+            开始训练
+        </button>
+
+        <button id="stopBtn" class="bg-red-500 text-white px-4 py-2 rounded">
+            停止训练
+        </button>
+
+    </div>
+
+    <!-- ================= 日志 ================= -->
+    <pre id="logBox" class="mt-6 bg-gray-100 p-3 h-64 overflow-auto"></pre>
+
+</div>
+
+<script type="module" src="../js/pages/train.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>数据集管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-10">
+
+<div class="max-w-4xl mx-auto bg-white p-6 rounded-xl shadow">
+
+    <h1 class="text-2xl font-bold mb-6">数据集管理</h1>
+
+    <!-- 上传 -->
+    <div class="mb-4">
+        <input type="file" id="fileInput" class="border p-2 w-full" />
+        <button id="uploadBtn"
+                class="mt-3 bg-blue-500 text-white px-4 py-2 rounded">
+            上传数据集
+        </button>
+    </div>
+
+    <!-- 列表 -->
+<h2 class="font-semibold mb-2">数据集列表</h2>
+
+<table class="w-full border border-gray-300 text-sm">
+    <thead class="bg-gray-200">
+        <tr>
+            <th class="border p-2">名称</th>
+            <th class="border p-2">ID</th>
+            <th class="border p-2">状态</th>
+            <th class="border p-2">操作</th>
+        </tr>
+    </thead>
+    <tbody id="listBox"></tbody>
+</table>
+
+</div>
+
+<script type="module" src="../js/pages/dataset.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex">
+
+<!-- 左侧导航 -->
+<aside class="w-64 bg-gray-900 text-white p-4 min-h-screen fixed">
+
+    <h2 class="text-xl font-bold mb-6">YOLO系统</h2>
+
+    <nav class="space-y-2">
+
+        <a href="/train" class="block p-2 hover:bg-gray-700">模型训练</a>
+        <a href="/infer" class="block p-2 hover:bg-gray-700">模型推理</a>
+        <a href="/dataset" class="block p-2 hover:bg-gray-700">数据集</a>
+        <a href="/model_manage" class="block p-2 hover:bg-gray-700">模型管理</a>
+        <a href="/model_use" class="block p-2 hover:bg-gray-700">模型使用</a>
+        <a href="/metrics" class="block p-2 hover:bg-gray-700">指标</a>
+
+    </nav>
+
+</aside>
+
+<!-- 右侧内容 -->
+<main class="ml-64 p-6 w-full">
+
+    {{ content|safe }}
+
+</main>
+
+</body>
+</html>

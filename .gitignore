@@ -1,0 +1,47 @@
+# ===== Python =====
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ===== 环境变量 =====
+.env
+.env.*
+!.env.example
+
+# ===== 模型权重文件 (过大，不适合Git，请通过其他方式获取) =====
+# pneumonia_model.pth 达 90MB，全部权重合计约 200MB
+# YOLO 基础权重由 Ultralytics 首次运行时自动下载
+app/weights_models/
+app/yolo11n.pt
+app/uploaded_models/
+
+# ===== 运行时生成 =====
+app/runs/
+app/training_logs.txt
+*.log
+
+# ===== 用户上传数据 =====
+app/uploaded_datasets/
+
+# ===== 测试用例 (含医学影像，不应入库) =====
+测试用例/
+
+# ===== 项目文档 (仅本地使用) =====
+CLAUDE.md
+
+# ===== 其他 =====
+Detection.zip
+.DS_Store
+Thumbs.db

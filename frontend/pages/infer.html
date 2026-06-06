@@ -1,0 +1,54 @@
+<!-- frontend/pages/infer.html -->
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>AI推理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-10">
+
+<div class="max-w-3xl mx-auto bg-white p-6 rounded-xl shadow">
+
+    <h1 class="text-2xl font-bold mb-6">AI 图像推理</h1>
+
+    <!-- 上传 -->
+    <input type="file" id="fileInput" class="mb-4" />
+
+    <!-- 模型选择 -->
+    <select id="modelSelect" class="border p-2 mb-4 w-full">
+        <option value="yolo">YOLO（胸部）</option>
+        <option value="yolo_brain">YOLO（脑部）</option>
+        <option value="pneumonia">肺炎分类</option>
+        <option value="brain_tumor">脑肿瘤分类</option>
+        <option value="kidney">肾脏分类</option>
+    </select>
+
+    <!-- heatmap -->
+    <label class="flex items-center mb-4">
+        <input type="checkbox" id="heatmapCheck" class="mr-2" />
+        开启热力图（仅分类模型）
+    </label>
+
+    <!-- 按钮 -->
+    <button id="inferBtn"
+            class="bg-blue-500 text-white px-4 py-2 rounded">
+        开始推理
+    </button>
+
+    <!-- 结果 -->
+    <div class="mt-6">
+        <h2 class="font-semibold mb-2">结果：</h2>
+
+        <pre id="textResult" class="bg-gray-100 p-2 mb-4"></pre>
+
+        <img id="imageResult" class="max-w-full" />
+    </div>
+
+</div>
+
+<script type="module" src="../js/pages/infer.js"></script>
+
+</body>
+</html>
