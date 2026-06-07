@@ -1,10 +1,12 @@
 import { startTrain, stopTrain } from "../services/train_service.js";
 import { showToast } from "../utils/ui_utils.js";
+import { initSimpleChart } from "../utils/chart_utils.js";
 
 let logTimer = null;
 let liveChart = null;
 let totalEpochs = 0;
 let lossData = [];
+let liveChartMode = 'advanced';  // 'advanced' | 'simple'
 
 // ================= DOM 读取工具 =================
 
@@ -75,37 +77,149 @@ function updateProgress(epoch, total) {
 
 // ================= 实时图表 =================
 
+const LIVE_CHART_COLOR = '#3b82f6';
+
 function initLiveChart() {
+    if (typeof echarts === 'undefined') {
+        console.error('ECharts 未加载，图表功能不可用');
+        return;
+    }
     if (liveChart) liveChart.dispose();
     liveChart = echarts.init(document.getElementById("lossLiveChart"));
     liveChart.setOption({
-        tooltip: { trigger: "axis" },
-        grid: { left: 50, right: 20, top: 10, bottom: 30 },
-        xAxis: { type: "value", name: "Epoch", minInterval: 1 },
-        yAxis: { type: "value", name: "Loss" },
+        tooltip: {
+            trigger: 'axis',
+            valueFormatter: (val) => {
+                if (val == null) return '-';
+                return Number(val).toFixed(5);
+            }
+        },
+        toolbox: {
+            right: 10,
+            top: 4,
+            feature: {
+                saveAsImage: { title: '保存', pixelRatio: 2 }
+            }
+        },
+        grid: { left: 50, right: 30, top: 40, bottom: 55 },
+        xAxis: {
+            type: 'value',
+            name: 'Epoch',
+            minInterval: 1,
+            splitLine: { show: false }
+        },
+        yAxis: {
+            type: 'value',
+            name: 'Loss',
+            min: 0,
+            splitLine: {
+                lineStyle: { type: 'dashed', color: '#e5e7eb' }
+            }
+        },
+        dataZoom: [{
+            type: 'slider',
+            start: 0,
+            end: 100,
+            height: 22,
+            bottom: 30,
+            borderColor: '#d1d5db',
+            fillerColor: '#3b82f620',
+            handleStyle: { color: '#3b82f6' }
+        }],
         series: [{
-            name: "train_loss",
-            type: "line",
+            name: 'train_loss',
+            type: 'line',
             smooth: true,
-            symbol: "circle",
-            symbolSize: 4,
+            symbol: 'circle',
+            symbolSize: 5,
+            lineStyle: { width: 2, color: LIVE_CHART_COLOR },
+            itemStyle: { color: LIVE_CHART_COLOR },
+            areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: LIVE_CHART_COLOR + '40' },
+                    { offset: 1, color: LIVE_CHART_COLOR + '08' }
+                ])
+            },
             data: []
         }],
         graphic: {
-            type: "text",
-            left: "center",
-            top: "middle",
-            style: { text: "等待训练开始...", fill: "#999", fontSize: 14 }
+            type: 'text',
+            left: 'center',
+            top: 'middle',
+            style: { text: '等待训练开始...', fill: '#999', fontSize: 14 }
         }
+    });
+}
+
+function rebuildLiveChartSimple() {
+    if (typeof echarts === 'undefined') return;
+    liveChart?.dispose();
+    liveChart = echarts.init(document.getElementById("lossLiveChart"));
+    if (!liveChart) return;
+    initSimpleChart(liveChart, "训练 Loss 曲线", LIVE_CHART_COLOR);
+    // 恢复数据
+    if (lossData.length > 0) {
+        liveChart.setOption({
+            xAxis: { type: 'value', name: 'Epoch', minInterval: 1 },
+            series: [{
+                name: 'train_loss',
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 5,
+                lineStyle: { width: 2, color: LIVE_CHART_COLOR },
+                itemStyle: { color: LIVE_CHART_COLOR },
+                data: [...lossData]
+            }],
+            graphic: null
+        });
+    }
+}
+
+function rebuildLiveChartAdvanced() {
+    if (typeof echarts === 'undefined') return;
+    liveChart?.dispose();
+    liveChart = echarts.init(document.getElementById("lossLiveChart"));
+    if (!liveChart) return;
+    initLiveChart();
+    // 恢复数据
+    lossData.forEach(([epoch, loss]) => {
+        appendChartPointRestore(epoch, loss);
+    });
+}
+
+function appendChartPointRestore(epoch, loss) {
+    lossData.push([epoch, loss]);
+    const losses = lossData.map(d => d[1]);
+    const yMax = Math.max(...losses, 0.01) * 1.2;
+    liveChart.setOption({
+        yAxis: { max: yMax },
+        series: [{ data: [...lossData] }],
+        graphic: null,
+        dataZoom: lossData.length > 10 ? [{
+            start: Math.max(0, 100 - (10 / lossData.length) * 100),
+            end: 100
+        }] : [{ start: 0, end: 100 }]
     });
 }
 
 function appendChartPoint(epoch, loss) {
     if (!liveChart) return;
     lossData.push([epoch, loss]);
+
+    // 动态 Y 轴范围
+    const losses = lossData.map(d => d[1]);
+    const yMax = Math.max(...losses, 0.01) * 1.2;
+
     liveChart.setOption({
+        yAxis: { max: yMax },
         series: [{ data: [...lossData] }],
-        graphic: lossData.length > 0 ? null : undefined
+        graphic: lossData.length > 0 ? null : undefined,
+        // dataZoom 跟进最新数据
+        dataZoom: lossData.length > 10 ? [{
+            start: Math.max(0, 100 - (10 / lossData.length) * 100),
+            end: 100
+        }] : [{ start: 0, end: 100 }]
     });
 }
 
@@ -366,6 +480,19 @@ window.addEventListener("resize", () => {
 });
 
 // ================= 初始化 =================
+
+const lossModeToggle = document.getElementById("lossChartModeToggle");
+lossModeToggle?.addEventListener("change", () => {
+    liveChartMode = lossModeToggle.checked ? 'advanced' : 'simple';
+    const labelSpan = lossModeToggle.nextElementSibling;
+    if (labelSpan) labelSpan.textContent = liveChartMode === 'advanced' ? '高级' : '简洁';
+
+    if (liveChartMode === 'simple') {
+        rebuildLiveChartSimple();
+    } else {
+        rebuildLiveChartAdvanced();
+    }
+});
 
 initLiveChart();
 loadDatasets();

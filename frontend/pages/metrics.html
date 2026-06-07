@@ -11,22 +11,26 @@
             <select id="projectSelect" class="border p-2 rounded w-48 mt-1"></select>
         </div>
 
-        <!-- exp 多选 -->
+        <!-- exp checkbox 列表 -->
         <div>
-            <label class="text-sm text-gray-600">实验（多选对比）</label>
-            <select id="expSelect" multiple
-                    class="border p-2 rounded w-56 mt-1 h-32"></select>
+            <label class="text-sm text-gray-600">
+                实验（多选对比）
+                <span id="expCountBadge" class="text-xs text-blue-500 ml-1"></span>
+            </label>
+            <div id="expCheckboxList" class="border rounded p-1 w-56 h-40 overflow-y-auto bg-white mt-1">
+                <div class="text-gray-400 text-sm p-2">暂无实验</div>
+            </div>
         </div>
 
         <!-- 按钮 -->
         <div class="flex gap-2">
             <button id="refreshBtn"
-                    class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded">
+                    class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded transition">
                 确认加载
             </button>
 
             <button id="clearBtn"
-                    class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded">
+                    class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded transition">
                 清空
             </button>
         </div>
@@ -42,18 +46,36 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
 
         <div class="bg-white p-4 rounded-xl shadow">
-            <h2 class="font-semibold mb-2">Loss</h2>
-            <div id="lossChart" class="w-full h-72"></div>
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-semibold">Loss</h2>
+                <label class="text-xs cursor-pointer select-none flex items-center gap-1">
+                    <input type="checkbox" class="chart-mode-toggle rounded" checked data-chart="lossChart" />
+                    <span class="text-gray-400">高级</span>
+                </label>
+            </div>
+            <div id="lossChart" class="w-full h-80"></div>
         </div>
 
         <div class="bg-white p-4 rounded-xl shadow">
-            <h2 class="font-semibold mb-2">Precision / Recall</h2>
-            <div id="prChart" class="w-full h-72"></div>
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-semibold">Precision / Recall</h2>
+                <label class="text-xs cursor-pointer select-none flex items-center gap-1">
+                    <input type="checkbox" class="chart-mode-toggle rounded" checked data-chart="prChart" />
+                    <span class="text-gray-400">高级</span>
+                </label>
+            </div>
+            <div id="prChart" class="w-full h-80"></div>
         </div>
 
         <div class="bg-white p-4 rounded-xl shadow lg:col-span-2">
-            <h2 class="font-semibold mb-2">mAP</h2>
-            <div id="mapChart" class="w-full h-72"></div>
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-semibold">mAP</h2>
+                <label class="text-xs cursor-pointer select-none flex items-center gap-1">
+                    <input type="checkbox" class="chart-mode-toggle rounded" checked data-chart="mapChart" />
+                    <span class="text-gray-400">高级</span>
+                </label>
+            </div>
+            <div id="mapChart" class="w-full h-80"></div>
         </div>
 
     </div>

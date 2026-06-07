@@ -228,8 +228,14 @@
 
     <!-- ================= 实时 Loss 图表 ================= -->
     <div class="mt-6 bg-white border rounded-xl p-4">
-        <h2 class="font-semibold mb-2">训练 Loss 曲线</h2>
-        <div id="lossLiveChart" class="w-full h-72"></div>
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="font-semibold">训练 Loss 曲线</h2>
+            <label class="text-xs cursor-pointer select-none flex items-center gap-1">
+                <input type="checkbox" id="lossChartModeToggle" class="rounded" checked />
+                <span class="text-gray-400">高级</span>
+            </label>
+        </div>
+        <div id="lossLiveChart" class="w-full h-80"></div>
     </div>
 
     <!-- ================= 日志 ================= -->

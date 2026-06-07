@@ -51,3 +51,52 @@ export function renderFileTable(id, files, getUrl) {
         table.appendChild(tr);
     });
 }
+
+
+/**
+ * 填充 checkbox 列表（替代原生 select[multiple]）
+ * @param {string} id - 容器元素 ID
+ * @param {string[]} data - 选项列表
+ */
+export function fillCheckboxList(id, data) {
+
+    const container = document.getElementById(id);
+    container.innerHTML = "";
+
+    if (!data || data.length === 0) {
+        container.innerHTML =
+            `<div class="text-gray-400 text-sm p-2">暂无实验</div>`;
+        return;
+    }
+
+    data.forEach(item => {
+        const label = document.createElement("label");
+        label.className =
+            "flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 cursor-pointer text-sm";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = item;
+        checkbox.className = "exp-checkbox rounded";
+
+        const span = document.createElement("span");
+        span.textContent = item;
+        span.className = "select-none truncate";
+
+        label.appendChild(checkbox);
+        label.appendChild(span);
+        container.appendChild(label);
+    });
+}
+
+/**
+ * 获取 checkbox 列表中所有选中值
+ * @param {string} id - 容器元素 ID
+ * @returns {string[]}
+ */
+export function getCheckedValues(id) {
+    const container = document.getElementById(id);
+    if (!container) return [];
+    return Array.from(container.querySelectorAll(".exp-checkbox:checked"))
+        .map(cb => cb.value);
+}

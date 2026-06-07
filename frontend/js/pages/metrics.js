@@ -8,15 +8,20 @@ import {
 
 import {
     initSingleChart,
+    initSimpleChart,
     buildSeries,
-    updateChart
+    updateChart,
+    makeColorPalette,
+    toggleChartMode
 } from "../utils/chart_utils.js";
 
 import {
     setStatus,
     fillSelect,
     clearTable,
-    renderFileTable
+    renderFileTable,
+    fillCheckboxList,
+    getCheckedValues
 } from "../utils/dom_utils.js";
 
 import {
@@ -24,29 +29,62 @@ import {
 } from "../utils/state_utils.js";
 
 let lossChart, prChart, mapChart;
+// 每张图当前的模式 + 系列数据
+let chartModes = { lossChart: 'advanced', prChart: 'advanced', mapChart: 'advanced' };
+let chartSeriesCache = { lossChart: [], prChart: [], mapChart: [] };
+let currentExpCount = 0;
+
 
 // ================= 初始化 =================
-window.onload = async () => {
-
+// ES module 默认 defer，执行时 DOM 已就绪，无需 window.onload
+(async function init() {
     initChart();
     await loadProjects();
 
-    const refreshBtn = document.getElementById("refreshBtn");
-    const clearBtn = document.getElementById("clearBtn");
-    const loadFilesBtn = document.getElementById("loadFilesBtn");
-
-    refreshBtn?.addEventListener("click", () =>
+    document.getElementById("refreshBtn")?.addEventListener("click", () =>
         withLoading(loadMetrics)
     );
+    document.getElementById("clearBtn")?.addEventListener("click", clearAll);
+    document.getElementById("loadFilesBtn")?.addEventListener("click", loadFilesHandler);
 
-    clearBtn?.addEventListener("click", clearAll);
+    // 图表模式切换
+    document.querySelectorAll(".chart-mode-toggle").forEach(toggle => {
+        toggle.addEventListener("change", onModeToggle);
+    });
+})();
 
-    loadFilesBtn?.addEventListener("click", loadFilesHandler);
-};
+
+// ================= 图表模式切换 =================
+function onModeToggle(e) {
+    const chartName = e.target.dataset.chart;
+    const mode = e.target.checked ? 'advanced' : 'simple';
+    const labelSpan = e.target.nextElementSibling;
+    labelSpan.textContent = mode === 'advanced' ? '高级' : '简洁';
+
+    const chartMap = { lossChart, prChart, mapChart };
+    const titleMap = { lossChart: 'Loss', prChart: 'Precision / Recall', mapChart: 'mAP' };
+    const colorMap = { lossChart: '#3b82f6', prChart: '#10b981', mapChart: '#f59e0b' };
+
+    const chart = chartMap[chartName];
+    if (!chart) return;
+
+    chartModes[chartName] = mode;
+    toggleChartMode(
+        chart, mode,
+        chartSeriesCache[chartName] || [],
+        titleMap[chartName],
+        colorMap[chartName],
+        currentExpCount === 1
+    );
+}
 
 
 // ================= 初始化图表 =================
 function initChart() {
+    if (typeof echarts === 'undefined') {
+        console.error('ECharts 未加载，图表功能不可用');
+        return;
+    }
 
     lossChart?.dispose();
     prChart?.dispose();
@@ -56,14 +94,22 @@ function initChart() {
     prChart = echarts.init(document.getElementById("prChart"));
     mapChart = echarts.init(document.getElementById("mapChart"));
 
-    const charts = [
-        { c: lossChart, t: "Loss" },
-        { c: prChart, t: "Precision / Recall" },
-        { c: mapChart, t: "mAP" }
+    const configs = [
+        { c: lossChart, t: "Loss", color: "#3b82f6" },
+        { c: prChart, t: "Precision / Recall", color: "#10b981" },
+        { c: mapChart, t: "mAP", color: "#f59e0b" }
     ];
 
-    charts.forEach(({ c, t }) => {
-        initSingleChart(c, t);
+    configs.forEach(({ c, t, color }) => {
+        // 根据当前模式初始化
+        const chartName = c === lossChart ? 'lossChart'
+            : c === prChart ? 'prChart' : 'mapChart';
+        const mode = chartModes[chartName] || 'advanced';
+        if (mode === 'simple') {
+            initSimpleChart(c, t, color);
+        } else {
+            initSingleChart(c, t, color);
+        }
     });
 }
 
@@ -72,12 +118,8 @@ function initChart() {
 async function loadProjects() {
 
     const data = await getProjects();
-
     fillSelect("projectSelect", data, "请选择project");
-
-    const projectSelect = document.getElementById("projectSelect");
-
-    projectSelect.onchange = async () => {
+    document.getElementById("projectSelect").onchange = async () => {
         await loadExperiments();
         clearAll();
     };
@@ -91,8 +133,7 @@ async function loadExperiments() {
     if (!project) return;
 
     const data = await getExperiments(project);
-
-    fillSelect("expSelect", data);
+    fillCheckboxList("expCheckboxList", data);
     fillSelect("fileExpSelect", data); // 文件独立选择
 }
 
@@ -105,20 +146,16 @@ function getProject() {
 
 // ================= 获取图表 exp =================
 function getSelectedExps() {
-    return Array.from(
-        document.getElementById("expSelect")?.selectedOptions || []
-    ).map(o => o.value);
+    return getCheckedValues("expCheckboxList");
 }
 
 
 // ================= 数值卡片更新 =================
 function updateMetricCards(exps, results) {
-    // 实验数
     document.getElementById("expCount").innerText = exps.length;
 
     if (results.length === 0) return;
 
-    // 为每个实验构建摘要
     const mapLines = [];
     const precisionLines = [];
     const recallLines = [];
@@ -129,7 +166,6 @@ function updateMetricCards(exps, results) {
 
     results.forEach((data, i) => {
         const name = exps[i];
-
         const mapVal = data.map50?.slice(-1)[0];
         const precMax = Math.max(...(data.precision || [0]));
         const recMax = Math.max(...(data.recall || [0]));
@@ -147,10 +183,8 @@ function updateMetricCards(exps, results) {
 
     document.getElementById("mapValue").innerText = bestMap;
     document.getElementById("mapValueDetail").innerText = mapLines.join("  |  ");
-
     document.getElementById("precisionValue").innerText = bestPrecision.toFixed(3);
     document.getElementById("precisionDetail").innerText = precisionLines.join("  |  ");
-
     document.getElementById("recallValue").innerText = bestRecall.toFixed(3);
     document.getElementById("recallDetail").innerText = recallLines.join("  |  ");
 }
@@ -168,6 +202,7 @@ async function loadMetrics() {
     }
 
     setStatus("加载中...");
+    currentExpCount = exps.length;
 
     try {
 
@@ -176,15 +211,38 @@ async function loadMetrics() {
         );
 
         const { loss, pr, map } = buildSeries(exps, results);
+        const epochData = results[0]?.epoch || [];
 
-        updateChart(lossChart, loss);
-        updateChart(prChart, pr);
-        updateChart(mapChart, map);
+        // 按当前模式重新渲染（保留高级/简洁选择）
+        const chartMap = { loss, pr, map };
+        const chartInst = { loss: lossChart, pr: prChart, map: mapChart };
+        const chartName = { loss: 'lossChart', pr: 'prChart', map: 'mapChart' };
+        const titles = { loss: 'Loss', pr: 'Precision / Recall', map: 'mAP' };
+        const colors = { loss: '#3b82f6', pr: '#10b981', map: '#f59e0b' };
+
+        ['loss', 'pr', 'map'].forEach(key => {
+            const seriesData = chartMap[key];
+            chartSeriesCache[chartName[key]] = seriesData;
+
+            if (chartModes[chartName[key]] === 'simple') {
+                // 简洁模式：剥离 areaStyle
+                const simpleSeries = seriesData.map(s => {
+                    const cloned = { ...s };
+                    delete cloned.areaStyle;
+                    return cloned;
+                });
+                updateChart(chartInst[key], simpleSeries, epochData);
+            } else {
+                updateChart(chartInst[key], seriesData, epochData);
+            }
+        });
 
         setStatus(`已加载：${exps.join(", ")}`);
-
-        // 更新多实验数值卡片
         updateMetricCards(exps, results);
+
+        // 更新选中数量标签
+        const badge = document.getElementById("expCountBadge");
+        if (badge) badge.textContent = `已选 ${exps.length}`;
 
     } catch (err) {
         console.error(err);
@@ -208,7 +266,7 @@ async function loadCSVPreview(project, exp) {
         const text = await res.text();
         const lines = text.trim().split("\n");
         const header = lines[0].split(",");
-        const rows = lines.slice(1, 6); // 前 5 行数据
+        const rows = lines.slice(1, 6);
 
         let html = "<thead class=\"bg-gray-100\"><tr>";
         header.forEach(h => {
@@ -250,24 +308,19 @@ async function loadFilesHandler() {
 }
 
 
-//文件
 async function loadFiles(project, exp) {
 
     const tableId = "fileTable";
 
     try {
-
         const files = await getFiles(project, exp);
-
         if (!files || files.length === 0) {
             clearTable(tableId, "无文件");
             return;
         }
-
         renderFileTable(tableId, files, (f) =>
             getFileUrl(project, exp, f.path)
         );
-
     } catch (err) {
         console.error(err);
         clearTable(tableId, "加载失败");
@@ -275,12 +328,16 @@ async function loadFiles(project, exp) {
 }
 
 
-//清空
+// ================= 清空 =================
 function clearAll() {
 
     initChart();
 
-    document.getElementById("expSelect").selectedIndex = -1;
+    // 取消所有 checkbox
+    document.querySelectorAll("#expCheckboxList .exp-checkbox").forEach(cb => {
+        cb.checked = false;
+    });
+
     document.getElementById("fileExpSelect").selectedIndex = -1;
 
     clearTable("fileTable");
@@ -294,16 +351,22 @@ function clearAll() {
     document.getElementById("recallDetail").innerText = "";
     document.getElementById("expCount").innerText = "0";
 
-    // 隐藏 CSV 预览
+    const badge = document.getElementById("expCountBadge");
+    if (badge) badge.textContent = "";
+
     document.getElementById("csvPreview").classList.add("hidden");
+
+    // 重置缓存
+    chartSeriesCache = { lossChart: [], prChart: [], mapChart: [] };
+    currentExpCount = 0;
 
     setStatus("已清空");
 }
 
 
-//自适应
-window.onresize = () => {
+// 自适应
+window.addEventListener('resize', () => {
     lossChart?.resize();
     prChart?.resize();
     mapChart?.resize();
-};
+});
