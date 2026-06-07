@@ -1,29 +1,25 @@
-<!-- frontend/pages/infer.html -->
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-    <meta charset="UTF-8">
-    <title>AI推理</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-
-<body class="bg-gray-100 p-10">
-
+<!-- 推理页面内容片段 -->
 <div class="max-w-3xl mx-auto bg-white p-6 rounded-xl shadow">
 
     <h1 class="text-2xl font-bold mb-6">AI 图像推理</h1>
 
-    <!-- 上传 -->
-    <input type="file" id="fileInput" class="mb-4" />
+    <!-- 上传 + 预览 -->
+    <div class="mb-4">
+        <label class="font-semibold block mb-2">选择图片</label>
+        <input type="file" id="fileInput" class="mb-2" accept="image/*" />
+        <!-- 缩略图预览 -->
+        <div id="previewBox" class="hidden mt-2">
+            <img id="previewImage" class="max-w-xs max-h-48 rounded border" alt="预览" />
+        </div>
+    </div>
 
     <!-- 模型选择 -->
-    <select id="modelSelect" class="border p-2 mb-4 w-full">
-        <option value="yolo">YOLO（胸部）</option>
-        <option value="yolo_brain">YOLO（脑部）</option>
-        <option value="pneumonia">肺炎分类</option>
-        <option value="brain_tumor">脑肿瘤分类</option>
-        <option value="kidney">肾脏分类</option>
-    </select>
+    <div class="mb-4">
+        <label class="font-semibold block mb-2">选择模型</label>
+        <select id="modelSelect" class="border p-2 w-full">
+            <option value="">加载中...</option>
+        </select>
+    </div>
 
     <!-- heatmap -->
     <label class="flex items-center mb-4">
@@ -33,22 +29,40 @@
 
     <!-- 按钮 -->
     <button id="inferBtn"
-            class="bg-blue-500 text-white px-4 py-2 rounded">
+            class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded transition">
         开始推理
     </button>
 
     <!-- 结果 -->
     <div class="mt-6">
-        <h2 class="font-semibold mb-2">结果：</h2>
+        <h2 class="font-semibold mb-3">推理结果</h2>
 
-        <pre id="textResult" class="bg-gray-100 p-2 mb-4"></pre>
+        <!-- 文字结果（分类） -->
+        <div id="textResultCard" class="hidden border-2 border-blue-400 bg-blue-50 rounded-lg p-4 mb-4">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-blue-600 text-sm font-semibold">📊 分类结果</span>
+            </div>
+            <div id="textResultContent" class="text-gray-800"></div>
+        </div>
 
-        <img id="imageResult" class="max-w-full" />
+        <!-- 检测结果 -->
+        <div id="detectResultCard" class="hidden border-2 border-green-400 bg-green-50 rounded-lg p-4 mb-4">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-green-600 text-sm font-semibold">🎯 检测结果</span>
+            </div>
+            <img id="imageResult" class="max-w-full rounded" />
+        </div>
+
+        <!-- 错误 -->
+        <div id="errorCard" class="hidden border-2 border-red-300 bg-red-50 rounded-lg p-4 mb-4 text-red-700">
+        </div>
+
+        <!-- 空闲占位 -->
+        <div id="idleCard" class="text-gray-400 text-center py-8">
+            请选择图片和模型，然后点击"开始推理"
+        </div>
     </div>
 
 </div>
 
 <script type="module" src="../js/pages/infer.js"></script>
-
-</body>
-</html>

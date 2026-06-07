@@ -46,31 +46,27 @@ def create_app():
 
     @app.route("/")
     def index():
-        return render_with_layout(app, "frontend/pages/train.html")
+        return render_with_layout(app, "frontend/pages/train.html", active_page="train")
 
     @app.route("/train")
     def train():
-        return render_with_layout(app, "frontend/pages/train.html")
+        return render_with_layout(app, "frontend/pages/train.html", active_page="train")
 
     @app.route("/infer")
     def infer():
-        return render_with_layout(app, "frontend/pages/infer.html")
+        return render_with_layout(app, "frontend/pages/infer.html", active_page="infer")
 
     @app.route("/dataset")
     def dataset():
-        return render_with_layout(app, "frontend/pages/dataset.html")
+        return render_with_layout(app, "frontend/pages/dataset.html", active_page="dataset")
 
     @app.route("/model_manage")
     def model_manage():
-        return render_with_layout(app, "frontend/pages/model_manage.html")
+        return render_with_layout(app, "frontend/pages/model_manage.html", active_page="model_manage")
 
     @app.route("/metrics")
     def metrics():
-        return render_with_layout(app, "frontend/pages/metrics.html")
-
-    @app.route("/model_use")
-    def model_use():
-        return render_with_layout(app, "frontend/pages/model_use.html")
+        return render_with_layout(app, "frontend/pages/metrics.html", active_page="metrics")
 
 
     @app.route("/favicon.ico")
@@ -84,9 +80,3 @@ def create_app():
     logger.info("Flask App 初始化完成")
 
     return app
-
-
-#启动入口
-if __name__ == "__main__":
-    app = create_app()
-    app.run(host="0.0.0.0", port=5050, debug=True)

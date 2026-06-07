@@ -19,28 +19,29 @@ def generate_gradcam_heatmap(model, image_tensor, target_class, target_layer):
     forward_handle = target_layer.register_forward_hook(forward_hook)
     backward_handle = target_layer.register_backward_hook(backward_hook)
 
-    output = model(image_tensor)
+    try:
+        output = model(image_tensor)
 
-    loss = output[0, target_class] if output.shape[1] > 1 else output[0, 0]
+        loss = output[0, target_class] if output.shape[1] > 1 else output[0, 0]
 
-    model.zero_grad()
-    loss.backward()
+        model.zero_grad()
+        loss.backward()
 
-    pooled_gradients = torch.mean(gradients, dim=[0, 2, 3])
+        pooled_gradients = torch.mean(gradients, dim=[0, 2, 3])
 
-    for i in range(features.shape[1]):
-        features[:, i, :, :] *= pooled_gradients[i]
+        for i in range(features.shape[1]):
+            features[:, i, :, :] *= pooled_gradients[i]
 
-    heatmap = torch.mean(features, dim=1).squeeze()
-    heatmap = torch.clamp(heatmap, min=0)
+        heatmap = torch.mean(features, dim=1).squeeze()
+        heatmap = torch.clamp(heatmap, min=0)
 
-    if torch.max(heatmap) != 0:
-        heatmap /= torch.max(heatmap)
+        if torch.max(heatmap) != 0:
+            heatmap /= torch.max(heatmap)
 
-    heatmap = heatmap.cpu().numpy()
-
-    forward_handle.remove()
-    backward_handle.remove()
+        heatmap = heatmap.cpu().numpy()
+    finally:
+        forward_handle.remove()
+        backward_handle.remove()
 
     return heatmap
 

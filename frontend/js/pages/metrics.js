@@ -111,6 +111,51 @@ function getSelectedExps() {
 }
 
 
+// ================= 数值卡片更新 =================
+function updateMetricCards(exps, results) {
+    // 实验数
+    document.getElementById("expCount").innerText = exps.length;
+
+    if (results.length === 0) return;
+
+    // 为每个实验构建摘要
+    const mapLines = [];
+    const precisionLines = [];
+    const recallLines = [];
+
+    let bestMap = "-";
+    let bestPrecision = 0;
+    let bestRecall = 0;
+
+    results.forEach((data, i) => {
+        const name = exps[i];
+
+        const mapVal = data.map50?.slice(-1)[0];
+        const precMax = Math.max(...(data.precision || [0]));
+        const recMax = Math.max(...(data.recall || [0]));
+
+        if (mapVal !== undefined && mapVal !== null) {
+            mapLines.push(`${name}: ${mapVal.toFixed(3)}`);
+            if (i === results.length - 1) bestMap = mapVal.toFixed(3);
+        }
+        if (precMax > bestPrecision) bestPrecision = precMax;
+        if (recMax > bestRecall) bestRecall = recMax;
+
+        precisionLines.push(`${name}: ${precMax.toFixed(3)}`);
+        recallLines.push(`${name}: ${recMax.toFixed(3)}`);
+    });
+
+    document.getElementById("mapValue").innerText = bestMap;
+    document.getElementById("mapValueDetail").innerText = mapLines.join("  |  ");
+
+    document.getElementById("precisionValue").innerText = bestPrecision.toFixed(3);
+    document.getElementById("precisionDetail").innerText = precisionLines.join("  |  ");
+
+    document.getElementById("recallValue").innerText = bestRecall.toFixed(3);
+    document.getElementById("recallDetail").innerText = recallLines.join("  |  ");
+}
+
+
 // ================= 图表加载 =================
 async function loadMetrics() {
 
@@ -138,30 +183,58 @@ async function loadMetrics() {
 
         setStatus(`已加载：${exps.join(", ")}`);
 
-            document.getElementById("expCount").innerText = exps.length;
-
-// 假设取最后一个exp作为示例
-const last = results[results.length - 1];
-
-document.getElementById("mapValue").innerText =
-    last.map50?.slice(-1)[0]?.toFixed(3) || "-";
-
-document.getElementById("precisionValue").innerText =
-    Math.max(...(last.precision || [0])).toFixed(3);
-
-document.getElementById("recallValue").innerText =
-    Math.max(...(last.recall || [0])).toFixed(3);
+        // 更新多实验数值卡片
+        updateMetricCards(exps, results);
 
     } catch (err) {
         console.error(err);
         setStatus("加载失败");
     }
-
-
 }
 
 
-//文件加载
+// ================= CSV 预览 =================
+async function loadCSVPreview(project, exp) {
+    const csvDiv = document.getElementById("csvPreview");
+    const csvTable = document.getElementById("csvPreviewTable");
+
+    try {
+        const url = getFileUrl(project, exp, "results.csv");
+        const res = await fetch(url);
+        if (!res.ok) {
+            csvDiv.classList.add("hidden");
+            return;
+        }
+        const text = await res.text();
+        const lines = text.trim().split("\n");
+        const header = lines[0].split(",");
+        const rows = lines.slice(1, 6); // 前 5 行数据
+
+        let html = "<thead class=\"bg-gray-100\"><tr>";
+        header.forEach(h => {
+            html += `<th class=\"p-1 border text-left\">${h.trim()}</th>`;
+        });
+        html += "</tr></thead><tbody>";
+
+        rows.forEach(row => {
+            const cols = row.split(",");
+            html += "<tr>";
+            cols.forEach(c => {
+                html += `<td class=\"p-1 border\">${c.trim()}</td>`;
+            });
+            html += "</tr>";
+        });
+        html += "</tbody>";
+
+        csvTable.innerHTML = html;
+        csvDiv.classList.remove("hidden");
+    } catch (e) {
+        csvDiv.classList.add("hidden");
+    }
+}
+
+
+// ================= 文件加载 =================
 async function loadFilesHandler() {
 
     const project = getProject();
@@ -173,6 +246,7 @@ async function loadFilesHandler() {
     }
 
     await loadFiles(project, exp);
+    await loadCSVPreview(project, exp);
 }
 
 
@@ -210,6 +284,18 @@ function clearAll() {
     document.getElementById("fileExpSelect").selectedIndex = -1;
 
     clearTable("fileTable");
+
+    // 清空卡片
+    document.getElementById("mapValue").innerText = "-";
+    document.getElementById("mapValueDetail").innerText = "";
+    document.getElementById("precisionValue").innerText = "-";
+    document.getElementById("precisionDetail").innerText = "";
+    document.getElementById("recallValue").innerText = "-";
+    document.getElementById("recallDetail").innerText = "";
+    document.getElementById("expCount").innerText = "0";
+
+    // 隐藏 CSV 预览
+    document.getElementById("csvPreview").classList.add("hidden");
 
     setStatus("已清空");
 }

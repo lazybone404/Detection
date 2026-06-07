@@ -5,7 +5,7 @@ from PIL import Image
 
 from ..utils.logger import logger
 from ..utils.exceptions import BadRequestError, InferenceError
-from ..models.model_registry import get_model
+from ..models.model_registry import get_model, get_model_type
 from ..utils.image_utils import preprocess_image
 from ..utils.gradcam import generate_gradcam_heatmap, overlay_heatmap_on_image
 from ..config.settings import CONFIG
@@ -14,8 +14,7 @@ from ..config.settings import CONFIG
 
 class InferenceService:
 
-    def __init__(self, custom_yolo_models=None):
-        self.custom_yolo_models = custom_yolo_models or {}
+    def __init__(self):
         self.device = CONFIG.DEVICE
 
     # 主入口
@@ -30,14 +29,16 @@ class InferenceService:
 
         logger.info(f"推理请求: model={model_name}, heatmap={heatmap}")
 
-        if model_name in ["pneumonia", "brain_tumor", "kidney"]:
+        model_type = get_model_type(model_name)
+
+        if model_type == "classification":
             return self._handle_classification(image, model_name, heatmap)
 
-        elif model_name.startswith("yolo") or model_name in self.custom_yolo_models:
+        elif model_type == "detection":
             return self._handle_detection(image, model_name)
 
         else:
-            raise BadRequestError("无效模型名称")
+            raise BadRequestError(f"无效模型名称或类型未知: {model_name}")
 
     # 分类任务
     def _handle_classification(self, image, model_name, heatmap):
@@ -112,9 +113,6 @@ class InferenceService:
 
     # 获取YOLO模型
     def _get_yolo_model(self, model_name):
-        if model_name in self.custom_yolo_models:
-            return self.custom_yolo_models[model_name]
-
         return get_model(model_name)
 
     # GradCAM

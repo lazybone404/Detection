@@ -1,16 +1,34 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-    <meta charset="UTF-8">
-    <title>模型训练</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-
-<body class="bg-gray-100 p-8">
-
 <div class="max-w-5xl mx-auto bg-white p-6 rounded-xl shadow">
 
     <h1 class="text-2xl font-bold mb-6">YOLO 模型训练</h1>
+
+    <!-- ================= 训练参数预设 ================= -->
+    <div class="mb-6 flex flex-wrap gap-2">
+        <span class="text-sm text-gray-500 self-center mr-2">预设方案：</span>
+        <button data-preset="quick" class="preset-btn px-4 py-1.5 text-sm rounded border border-blue-300 text-blue-600 hover:bg-blue-50 transition">
+            ⚡ 快速测试
+        </button>
+        <button data-preset="standard" class="preset-btn px-4 py-1.5 text-sm rounded border border-green-300 text-green-600 hover:bg-green-50 transition">
+            🎯 标准训练
+        </button>
+        <button data-preset="fine" class="preset-btn px-4 py-1.5 text-sm rounded border border-purple-300 text-purple-600 hover:bg-purple-50 transition">
+            🔬 精细训练
+        </button>
+    </div>
+
+    <!-- ================= 状态指示器 + 进度条 ================= -->
+    <div class="mb-4 flex items-center gap-4 bg-gray-50 rounded-lg p-3">
+        <div class="flex items-center gap-2">
+            <span id="statusDot" class="w-3 h-3 rounded-full bg-gray-400 inline-block"></span>
+            <span id="statusLabel" class="text-sm text-gray-600">空闲</span>
+        </div>
+        <div class="flex-1">
+            <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                <div id="progressBar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+        <span id="progressText" class="text-sm text-gray-500 min-w-[80px] text-right">0 / 0</span>
+    </div>
 
     <!-- ================= 数据集选择 ================= -->
     <div class="mb-4">
@@ -38,7 +56,7 @@
     </div>
 
     <!-- ================= 模型大小 ================= -->
-    <div class="mb-4">
+    <div class="mb-4" id="modelSizeBox">
         <label class="font-semibold" title="模型规模：n最快 x最强">
             模型大小
         </label>
@@ -53,7 +71,7 @@
     </div>
 
     <!-- ================= 上传模型 ================= -->
-    <div class="mb-4" id="uploadModelBox">
+    <div class="mb-4 hidden" id="uploadModelBox">
         <label class="font-semibold" title="上传自定义权重模型文件">
             上传模型（可选）
         </label>
@@ -198,22 +216,25 @@
     <!-- ================= 按钮 ================= -->
     <div class="mt-6 flex gap-3">
 
-        <button id="trainBtn" class="bg-blue-500 text-white px-4 py-2 rounded">
+        <button id="trainBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded transition">
             开始训练
         </button>
 
-        <button id="stopBtn" class="bg-red-500 text-white px-4 py-2 rounded">
+        <button id="stopBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
             停止训练
         </button>
 
     </div>
 
+    <!-- ================= 实时 Loss 图表 ================= -->
+    <div class="mt-6 bg-white border rounded-xl p-4">
+        <h2 class="font-semibold mb-2">训练 Loss 曲线</h2>
+        <div id="lossLiveChart" class="w-full h-72"></div>
+    </div>
+
     <!-- ================= 日志 ================= -->
-    <pre id="logBox" class="mt-6 bg-gray-100 p-3 h-64 overflow-auto"></pre>
+    <pre id="logBox" class="mt-6 bg-gray-100 p-3 h-48 overflow-auto text-sm text-gray-700"></pre>
 
 </div>
 
 <script type="module" src="../js/pages/train.js"></script>
-
-</body>
-</html>

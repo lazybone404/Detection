@@ -27,10 +27,10 @@ def _load_resnet(model_type, num_classes, weight_path):
         return model
 
     except Exception as e:
-        raise ServerError(f"模型加载失败: {weight_path}")
+        raise ServerError(f"模型加载失败: {weight_path}, 原因: {e}")
 
 
-@register_model("pneumonia")
+@register_model("pneumonia", model_type="classification")
 def load_pneumonia_model():
     return _load_resnet(
         model_type="resnet50",
@@ -39,7 +39,7 @@ def load_pneumonia_model():
     )
 
 
-@register_model("brain_tumor")
+@register_model("brain_tumor", model_type="classification")
 def load_brain_model():
     return _load_resnet(
         model_type="resnet18",
@@ -48,7 +48,7 @@ def load_brain_model():
     )
 
 
-@register_model("kidney")
+@register_model("kidney", model_type="classification")
 def load_kidney_model():
     return _load_resnet(
         model_type="resnet18",

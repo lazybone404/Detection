@@ -108,10 +108,6 @@ class DatasetService:
                 logger.exception(e)
                 raise BadRequestError("解压失败")
 
-            except Exception as e:
-                logger.exception(e)
-                raise BadRequestError("解压失败")
-
         else:
             raise BadRequestError("只支持 yaml 或 zip")
 

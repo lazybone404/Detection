@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>{{ title }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 </head>
 
 <body class="bg-gray-100 flex">
@@ -15,12 +16,26 @@
 
     <nav class="space-y-2">
 
-        <a href="/train" class="block p-2 hover:bg-gray-700">模型训练</a>
-        <a href="/infer" class="block p-2 hover:bg-gray-700">模型推理</a>
-        <a href="/dataset" class="block p-2 hover:bg-gray-700">数据集</a>
-        <a href="/model_manage" class="block p-2 hover:bg-gray-700">模型管理</a>
-        <a href="/model_use" class="block p-2 hover:bg-gray-700">模型使用</a>
-        <a href="/metrics" class="block p-2 hover:bg-gray-700">指标</a>
+        <a href="/train" class="block p-2 rounded hover:bg-gray-700
+            {% if active_page == 'train' %}bg-gray-700 text-white{% endif %}">
+            模型训练
+        </a>
+        <a href="/infer" class="block p-2 rounded hover:bg-gray-700
+            {% if active_page == 'infer' %}bg-gray-700 text-white{% endif %}">
+            模型推理
+        </a>
+        <a href="/dataset" class="block p-2 rounded hover:bg-gray-700
+            {% if active_page == 'dataset' %}bg-gray-700 text-white{% endif %}">
+            数据集
+        </a>
+        <a href="/model_manage" class="block p-2 rounded hover:bg-gray-700
+            {% if active_page == 'model_manage' %}bg-gray-700 text-white{% endif %}">
+            模型管理
+        </a>
+        <a href="/metrics" class="block p-2 rounded hover:bg-gray-700
+            {% if active_page == 'metrics' %}bg-gray-700 text-white{% endif %}">
+            指标
+        </a>
 
     </nav>
 

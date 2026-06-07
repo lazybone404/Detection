@@ -44,4 +44,20 @@ def get_logs():
         except Empty:
             break
 
+    # 如果队列为空，从任务日志文件加载最新数据
+    if not logs:
+        status = service.get_status()
+        if status.get("latest"):
+            logs.append({"type": "latest", "latest": status["latest"]})
+
     return success(logs)
+
+
+@train_bp.route('/status', methods=['GET'])
+def get_status():
+    return success(service.get_status())
+
+
+@train_bp.route('/history', methods=['GET'])
+def get_history():
+    return success(service.list_history())

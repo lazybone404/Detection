@@ -10,22 +10,33 @@ MODEL_REGISTRY = {}
 MODEL_CACHE = OrderedDict()
 MODEL_LOCK = threading.Lock()
 MAX_MODELS = 3
+_MODEL_TYPES = {}
 
 
-def register_model(name):
+def register_model(name, model_type="detection"):
     def decorator(loader):
-        MODEL_REGISTRY[name] = loader
+        MODEL_REGISTRY[name] = {"loader": loader, "type": model_type}
         return loader
     return decorator
 
 
-def register_custom_model(name, model):
+def register_custom_model(name, model, model_type="detection"):
     with MODEL_LOCK:
         _evict_if_needed()
         MODEL_CACHE[name] = model
         MODEL_CACHE.move_to_end(name)
+        _MODEL_TYPES[name] = model_type
 
-    logger.info(f"注册自定义模型: {name}")
+    logger.info(f"注册自定义模型: {name} type={model_type}")
+
+
+def get_model_type(name):
+    """返回模型类型: 'detection' 或 'classification'"""
+    if name in _MODEL_TYPES:
+        return _MODEL_TYPES[name]
+    if name in MODEL_REGISTRY:
+        return MODEL_REGISTRY[name]["type"]
+    return None
 
 
 def _evict_if_needed():
@@ -50,9 +61,11 @@ def get_model(name):
 
         _evict_if_needed()
 
-        model = MODEL_REGISTRY[name]()
+        entry = MODEL_REGISTRY[name]
+        model = entry["loader"]()
         MODEL_CACHE[name] = model
         MODEL_CACHE.move_to_end(name)
+        _MODEL_TYPES[name] = entry["type"]
 
         return model
 

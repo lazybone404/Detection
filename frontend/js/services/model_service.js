@@ -2,14 +2,14 @@ import { request } from "../utils/request.js";
 
 export const ModelAPI = {
 
-    list: () => request("/model/list"),
+    list: () => request("/api/model/list"),
 
     upload: (file) => {
 
         const form = new FormData();
         form.append("model", file);
 
-        return request("/upload-model", {
+        return request("/api/model/upload", {
             method: "POST",
             body: form
         });

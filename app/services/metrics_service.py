@@ -36,8 +36,6 @@ class MetricsService:
 
         return sorted(files, key=lambda x: x["name"])
 
-    from flask import send_file
-
     #获取文件
     def get_file(self, project, exp, filepath):
 
