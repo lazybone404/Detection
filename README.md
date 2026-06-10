@@ -71,11 +71,11 @@ Detection/
 │   │   ├── infer.html              # 模型推理页
 │   │   ├── dataset.html            # 数据集管理页
 │   │   ├── model_manage.html       # 模型管理页
-│   │   ├── model_use.html          # 模型使用页（自定义模型推理）
 │   │   └── metrics.html            # 训练指标分析页
 │   └── js/
 │       ├── pages/                  # 页面逻辑（ES Modules）
-│       ├── services/               # 按业务域封装的 API 调用
+│       ├── services/               # 业务逻辑层（参数校验、编排）
+│       ├── api/                    # 底层 HTTP 请求
 │       └── utils/                  # fetch 封装、DOM/状态/图表工具
 └── uploaded_datasets/              # 用户上传的数据集（Git 忽略）
 ```
@@ -123,12 +123,11 @@ python run.py
 | `/infer` | 模型推理 | 上传医学影像，选择预置模型进行检测或分类，支持 GradCAM 热力图 |
 | `/dataset` | 数据集管理 | 上传数据集（ZIP/YAML），查看已上传数据集列表 |
 | `/model_manage` | 模型管理 | 上传自定义 `.pt` 模型文件，查看/删除已上传模型 |
-| `/model_use` | 模型使用 | 使用已上传的自定义模型进行推理 |
 | `/metrics` | 指标分析 | 多实验指标对比，ECharts 图表展示 Loss/Precision/Recall/mAP，支持文件浏览 |
 
 ## API 端点
 
-所有响应统一格式：`{"code": 200, "msg": "success", "data": {...}}`
+成功响应格式：`{"code": 200, "msg": "success", "data": {...}}`；异常响应通过 `error_handler` 统一拦截，格式：`{"status": "error", "message": "...", "code": 400, "error_code": 1001}`
 
 ### 推理
 
@@ -143,6 +142,8 @@ python run.py
 | POST | `/api/train/train` | 启动训练任务（JSON body 传入参数） |
 | POST | `/api/train/stop` | 停止当前训练 |
 | GET | `/api/train/logs` | 获取训练日志（前端每3秒轮询） |
+| GET | `/api/train/status` | 获取当前训练状态 |
+| GET | `/api/train/history` | 获取历史训练任务列表 |
 
 ### 模型管理
 
@@ -150,7 +151,7 @@ python run.py
 |------|------|------|
 | POST | `/api/model/upload` | 上传自定义模型（.pt 文件） |
 | GET | `/api/model/list` | 获取模型列表 |
-| DELETE | `/api/model/delete` | 删除指定模型 |
+| POST | `/api/model/delete` | 删除指定模型（JSON body: `{"name": "..."}`） |
 
 ### 数据集
 
@@ -158,16 +159,17 @@ python run.py
 |------|------|------|
 | POST | `/api/dataset/upload` | 上传数据集（ZIP/YAML） |
 | GET | `/api/dataset/list` | 获取数据集列表 |
-| DELETE | `/api/dataset/delete` | 删除指定数据集 |
+| DELETE | `/api/dataset/<id>` | 删除指定数据集 |
 
 ### 指标
 
 | 方法 | 端点 | 说明 |
 |------|------|------|
-| GET | `/api/metrics/projects` | 获取训练项目列表 |
-| GET | `/api/metrics/experiments` | 获取实验列表 |
-| GET | `/api/metrics/results` | 获取指定实验的指标数据 |
-| GET | `/api/metrics/files` | 浏览训练输出文件 |
+| GET | `/api/metrics/projects` | 获取项目列表 |
+| GET | `/api/metrics/experiments?project=` | 获取实验列表 |
+| GET | `/api/metrics/metrics?project=&exp=` | 获取 results.csv 指标数据 |
+| GET | `/api/metrics/files?project=&exp=` | 浏览训练输出文件 |
+| GET | `/api/metrics/file?project=&exp=&path=` | 获取指定文件内容 |
 
 ### 视频流
 
