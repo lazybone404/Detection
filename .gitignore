@@ -15,6 +15,10 @@ build/
 *.swo
 *~
 
+# ===== AI 工具索引 & 配置 =====
+.codegraph/
+.claude/
+
 # ===== 环境变量 =====
 .env
 .env.*
@@ -38,8 +42,9 @@ app/uploaded_datasets/
 # ===== 测试用例 (含医学影像，不应入库) =====
 测试用例/
 
-# ===== 项目文档 (仅本地使用) =====
+# ===== 项目文档 / AI 工具配置 (仅本地使用) =====
 CLAUDE.md
+AGENTS.md
 
 # ===== 其他 =====
 Detection.zip

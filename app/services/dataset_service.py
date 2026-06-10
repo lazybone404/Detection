@@ -71,7 +71,7 @@ class DatasetService:
 
         #YAML
         if file_lower.endswith(".yaml"):
-            path = save_uploaded_file(file, self.upload_dir)
+            path = save_uploaded_file(file, self.upload_dir, filename)
 
             data = {
                 "id": dataset_id,
@@ -85,7 +85,7 @@ class DatasetService:
 
         #ZIP
         elif is_zip:
-            zip_path = save_uploaded_file(file, self.upload_dir)
+            zip_path = save_uploaded_file(file, self.upload_dir, filename)
             extract_dir = os.path.splitext(zip_path)[0]
 
             try:

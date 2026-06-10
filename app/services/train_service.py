@@ -118,7 +118,6 @@ class TrainService:
         # 生成 task_id 并持久化初始日志
         self.task_id = f"train_{int(time.time())}"
         config["task_id"] = self.task_id
-        self.running = True
 
         os.makedirs(HISTORY_DIR, exist_ok=True)
         log_path = os.path.join(HISTORY_DIR, f"{self.task_id}.json")
@@ -132,6 +131,7 @@ class TrainService:
         )
 
         self.process.start()
+        self.running = True
 
         logger.info(f"训练进程启动 PID={self.process.pid} task_id={self.task_id}")
 

@@ -72,3 +72,15 @@ def get_model(name):
 
 def list_models():
     return list(set(MODEL_REGISTRY.keys()) | set(MODEL_CACHE.keys()))
+
+
+def unregister_model(name):
+    """从缓存中移除模型（仅限自定义模型，内置模型不可移除）"""
+    if name in MODEL_REGISTRY:
+        raise NotFoundError(f"内置模型不可删除: {name}")
+    with MODEL_LOCK:
+        if name in MODEL_CACHE:
+            del MODEL_CACHE[name]
+        if name in _MODEL_TYPES:
+            del _MODEL_TYPES[name]
+    logger.info(f"模型已注销: {name}")

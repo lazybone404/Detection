@@ -15,7 +15,7 @@ export async function request(url, options = {}) {
     }
 
     if (!response.ok || data.code !== 200) {
-        throw new Error(data.message || "请求失败");
+        throw new Error(data.message || data.msg || "请求失败");
     }
 
     return data.data;

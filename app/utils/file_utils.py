@@ -3,9 +3,10 @@ import zipfile
 import shutil
 
 
-def save_uploaded_file(file, upload_dir):
+def save_uploaded_file(file, upload_dir, target_name=None):
     os.makedirs(upload_dir, exist_ok=True)
-    path = os.path.join(upload_dir, file.filename)
+    name = target_name if target_name else file.filename
+    path = os.path.join(upload_dir, name)
     file.save(path)
     return path
 

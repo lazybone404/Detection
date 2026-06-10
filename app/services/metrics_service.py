@@ -9,11 +9,18 @@ from ..utils.exceptions import BadRequestError
 
 class MetricsService:
 
+    @staticmethod
+    def _validate_segment(name, label="参数"):
+        """防止路径穿越"""
+        if not name or ".." in name or "/" in name or "\\" in name:
+            raise BadRequestError(f"{label}包含非法字符")
+        return name
+
     #文件列表
     def list_files(self, project, exp):
 
-        if not project or not exp:
-            raise BadRequestError("project 或 exp 不能为空")
+        project = self._validate_segment(project, "project")
+        exp = self._validate_segment(exp, "exp")
 
         base = os.path.join(CONFIG.RUNS_DIR, project, exp)
 
@@ -39,7 +46,10 @@ class MetricsService:
     #获取文件
     def get_file(self, project, exp, filepath):
 
-        if not project or not exp or not filepath:
+        project = self._validate_segment(project, "project")
+        exp = self._validate_segment(exp, "exp")
+
+        if not filepath:
             raise BadRequestError("参数不完整")
 
         if ".." in filepath or filepath.startswith("/"):
@@ -75,6 +85,8 @@ class MetricsService:
     #实验列表
     def list_experiments(self, project):
 
+        project = self._validate_segment(project, "project")
+
         base = os.path.join(CONFIG.RUNS_DIR, project)
 
         if not os.path.exists(base):
@@ -93,8 +105,8 @@ class MetricsService:
     #指标读取
     def get_metrics(self, project: str, exp: str):
 
-        if not project or not exp:
-            raise BadRequestError("project 或 exp 不能为空")
+        project = self._validate_segment(project, "project")
+        exp = self._validate_segment(exp, "exp")
 
         csv_path = os.path.join(
             CONFIG.RUNS_DIR,

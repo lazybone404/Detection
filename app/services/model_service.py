@@ -7,7 +7,7 @@ from werkzeug.utils import secure_filename
 from ..config.settings import CONFIG
 from ..utils.logger import logger
 from ..utils.exceptions import BadRequestError
-from ..models.model_registry import register_custom_model
+from ..models.model_registry import register_custom_model, unregister_model
 
 
 
@@ -19,7 +19,6 @@ class ModelService:
 
         self.registry_file = os.path.join(self.upload_dir, "models.json")
         self.models = self._load_registry()
-        self.upload_dir = CONFIG.UPLOAD_MODEL_DIR
 
         self._restore_models()
 
@@ -101,6 +100,8 @@ class ModelService:
 
         del self.models[name]
         self._save_registry()
+
+        unregister_model(name)
 
         logger.info(f"模型删除成功: {name}")
 
