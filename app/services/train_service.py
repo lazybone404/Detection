@@ -13,14 +13,24 @@ from ..config.settings import CONFIG
 
 
 ALLOWED_TRAIN_ARGS = {
+    # 基础
     "epochs", "batch", "imgsz", "lr0", "momentum", "weight_decay",
     "optimizer", "workers",
+    # 预热
     "warmup_epochs", "warmup_momentum", "warmup_bias_lr",
+    # 增强
     "hsv_h", "hsv_s", "hsv_v",
     "mosaic", "mixup",
     "augment", "rect", "cache",
+    # 项目
     "project", "name", "exist_ok",
-    "iou", "cls"
+    "iou", "cls",
+    # 新增 — 自定义训练引擎
+    "lrf", "cos_lr", "patience", "close_mosaic",
+    "amp", "ema", "gradient_clip",
+    "box_type", "cls_type", "box_weight", "cls_weight", "dfl_weight",
+    "focal_gamma", "focal_alpha", "label_smoothing",
+    "save_period",
 }
 
 
@@ -33,6 +43,7 @@ class TrainService:
         self.process = None
         self.task_id = None
         self.running = False
+        self.stop_event: multiprocessing.Event | None = None
 
     def get_status(self):
         """返回当前训练状态"""
@@ -124,9 +135,19 @@ class TrainService:
         with open(log_path, "w", encoding="utf-8") as f:
             json.dump({"epoch": 0, "loss": 0, "status": "running"}, f)
 
+        # 读取引擎选择，默认使用自定义引擎
+        engine = config.get("engine", "custom")
+
+        self.stop_event = multiprocessing.Event() if engine == "custom" else None
+
+        target_fn = self._train_process_custom if engine == "custom" else self._train_process_legacy
+        args = (copy.deepcopy(config), log_queue)
+        if engine == "custom":
+            args += (self.stop_event,)
+
         self.process = multiprocessing.Process(
-            target=self._train_process,
-            args=(copy.deepcopy(config), log_queue),
+            target=target_fn,
+            args=args,
             daemon=True
         )
 
@@ -149,8 +170,17 @@ class TrainService:
 
             logger.warning(f"终止训练进程 task_id={self.task_id}")
 
-            self.process.terminate()
-            self.process.join(timeout=2)
+            # 1. 发送优雅停止信号
+            if self.stop_event:
+                self.stop_event.set()
+
+            # 2. 等待进程自行退出（最多 5 秒）
+            self.process.join(timeout=5)
+
+            # 3. 若仍未退出，强制终止
+            if self.process.is_alive():
+                self.process.terminate()
+                self.process.join(timeout=2)
 
             self.process = None
             self.running = False
@@ -204,27 +234,78 @@ class TrainService:
         if not os.path.exists(val_path):
             raise BadRequestError(f"数据集缺失: {val_path}")
 
-    # args构建
+    # ── 训练进程（自定义引擎） ───────────────────────
+
     @staticmethod
-    def _build_train_args(config, dataset_path):
+    def _train_process_custom(config_dict, log_queue, stop_event=None):
+        """
+        训练子进程入口 — 使用自定义 YOLOTrainer。
 
-        args = {}
+        Args:
+            config_dict: 配置字典（从 API 传入）
+            log_queue: multiprocessing.Queue — 与主进程通信
+            stop_event: multiprocessing.Event — 优雅停止信号
+        """
+        from ..core.training.config import TrainingConfig
+        from ..core.training.trainer import YOLOTrainer
 
-        for k, v in config.items():
-            if k in ALLOWED_TRAIN_ARGS:
-                args[k] = v
+        task_id = config_dict.get("task_id", "unknown")
 
-        args["data"] = dataset_path
-        args["device"] = CONFIG.DEVICE
-        args["name"] = config.get("model_name", "exp")
+        try:
+            model_size = config_dict.get("model_size", "n")
+            model_path = CONFIG.MODEL_PATHS[model_size]
 
-        return args
+            logger.info(f"[TRAIN:CUSTOM] 启动自定义引擎 task_id={task_id} model={model_path}")
+
+            # ── 构建配置对象 ──────────────────────────
+            config = TrainingConfig.from_dict(config_dict)
+
+            # 覆盖 project 路径
+            config.project = config_dict.get("project",
+                os.path.join(CONFIG.RUNS_DIR, "train"))
+
+            # ── 构建训练器 ────────────────────────────
+            trainer = YOLOTrainer(
+                model_path=model_path,
+                config=config,
+                log_queue=log_queue,
+                task_id=task_id,
+            )
+
+            # ── 优雅停止检测 ──────────────────────────
+            if stop_event is not None:
+                import threading
+                def _watch_stop():
+                    stop_event.wait()
+                    trainer.stop()
+                threading.Thread(target=_watch_stop, daemon=True).start()
+
+            # ── 开始训练 ──────────────────────────────
+            trainer.train()
+
+        except Exception as e:
+            logger.exception(f"[TRAIN:CUSTOM ERROR] {e}")
+            from .train_log_service import TrainLogService
+            try:
+                TrainLogService.set_status(task_id, "error")
+            except Exception:
+                pass
+            log_queue.put({
+                "type": "error",
+                "task_id": task_id,
+                "msg": str(e)
+            })
 
 
-    # 训练进程
+    # ── 训练进程（原有引擎 — ultralytics model.train()） ──
+
     @staticmethod
-    def _train_process(config, log_queue):
+    def _train_process_legacy(config, log_queue):
+        """
+        训练子进程入口 — 使用 ultralytics 内置 model.train()。
 
+        与之前完全相同的逻辑，作为后备方案保留。
+        """
         task_id = config.get("task_id", "unknown")
 
         try:
@@ -235,15 +316,23 @@ class TrainService:
 
             model = YOLO(model_path)
 
-            train_args = TrainService._build_train_args(config, dataset_path)
+            # 构建 ultralytics 风格参数
+            args = {}
+            for k, v in config.items():
+                if k in ALLOWED_TRAIN_ARGS:
+                    args[k] = v
+            args["data"] = dataset_path
+            args["device"] = CONFIG.DEVICE
+            args["name"] = config.get("model_name", "exp")
 
-            total_epochs = train_args.get("epochs", 100)
+            total_epochs = args.get("epochs", 100)
 
-            # 跨 batch 累计 loss 的状态容器（闭包内可变）
+            logger.info(f"[TRAIN:LEGACY] 启动 ultralytics 引擎 task_id={task_id}")
+
+            # 跨 batch 累计 loss 的状态容器
             state = {"loss_sum": 0.0, "loss_count": 0, "current_epoch": -1}
 
             def _flush_epoch(epoch, force=False):
-                """将当前 epoch 的平均 loss 发送到队列并持久化"""
                 from .train_log_service import TrainLogService
                 if state["loss_count"] == 0 and not force:
                     return
@@ -255,7 +344,7 @@ class TrainService:
                 log_queue.put({
                     "type": "epoch",
                     "task_id": task_id,
-                    "epoch": int(epoch) + 1,  # 前端展示用，0-based → 1-based
+                    "epoch": int(epoch) + 1,
                     "total_epochs": total_epochs,
                     "loss": round(avg, 5)
                 })
@@ -275,7 +364,6 @@ class TrainService:
                 epoch = getattr(trainer, "epoch", -1)
                 epoch_int = int(epoch)
 
-                # epoch 切换时发送上一 epoch 的平均 loss
                 if state["current_epoch"] != -1 and epoch_int != state["current_epoch"]:
                     _flush_epoch(state["current_epoch"])
 
@@ -300,7 +388,6 @@ class TrainService:
 
             def on_end(trainer):
                 from .train_log_service import TrainLogService
-                # 确保最后一个 epoch 也被发送
                 if state["loss_count"] > 0:
                     _flush_epoch(state["current_epoch"])
                 try:
@@ -318,10 +405,10 @@ class TrainService:
             model.add_callback("on_train_epoch_end", on_epoch_end)
             model.add_callback("on_train_end", on_end)
 
-            model.train(**train_args)
+            model.train(**args)
 
         except Exception as e:
-            logger.exception(f"[TRAIN ERROR] {e}")
+            logger.exception(f"[TRAIN:LEGACY ERROR] {e}")
             from .train_log_service import TrainLogService
             try:
                 TrainLogService.set_status(task_id, "error")

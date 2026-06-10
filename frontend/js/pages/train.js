@@ -317,7 +317,9 @@ document.getElementById("trainBtn").onclick = async () => {
         rect: bool("rect"),
         cache: bool("cache"),
 
-        project: val("project", "runs")
+        project: val("project", "runs"),
+
+        engine: document.querySelector('input[name="engine"]:checked')?.value || "custom"
     };
 
     if (!config.dataset_path) {
