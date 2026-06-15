@@ -28,6 +28,8 @@ import {
     withLoading
 } from "../utils/state_utils.js";
 
+import { showToast } from "../utils/ui_utils.js";
+
 let lossChart, prChart, mapChart;
 // 每张图当前的模式 + 系列数据
 let chartModes = { lossChart: 'advanced', prChart: 'advanced', mapChart: 'advanced' };
@@ -247,6 +249,7 @@ async function loadMetrics() {
     } catch (err) {
         console.error(err);
         setStatus("加载失败");
+        showToast("加载指标失败: " + err.message, "error");
     }
 }
 
@@ -288,6 +291,7 @@ async function loadCSVPreview(project, exp) {
         csvDiv.classList.remove("hidden");
     } catch (e) {
         csvDiv.classList.add("hidden");
+        console.error("CSV preview error:", e);
     }
 }
 
@@ -324,6 +328,7 @@ async function loadFiles(project, exp) {
     } catch (err) {
         console.error(err);
         clearTable(tableId, "加载失败");
+        showToast("加载文件列表失败: " + err.message, "error");
     }
 }
 

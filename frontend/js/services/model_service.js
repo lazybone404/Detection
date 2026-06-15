@@ -16,7 +16,7 @@ export const ModelAPI = {
     },
 
     delete: (name) =>
-        request("/model/delete", {
+        request("/api/model/delete", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name })

@@ -378,6 +378,9 @@ function startLogPolling() {
     const logBox = document.getElementById("logBox");
     if (logTimer) clearInterval(logTimer);
 
+    let pollFailures = 0;
+    const MAX_POLL_FAILURES = 5;
+
     logTimer = setInterval(async () => {
 
         try {
@@ -385,6 +388,9 @@ function startLogPolling() {
             const json = await res.json();
 
             const logs = json.data || [];
+
+            // 请求成功，重置失败计数
+            pollFailures = 0;
 
             logs.forEach(item => {
 
@@ -431,7 +437,16 @@ function startLogPolling() {
             logBox.scrollTop = logBox.scrollHeight;
 
         } catch (e) {
+            pollFailures++;
             console.error("log polling error:", e);
+
+            // 连续失败达到阈值时通知用户并停止轮询
+            if (pollFailures >= MAX_POLL_FAILURES) {
+                clearInterval(logTimer);
+                logTimer = null;
+                logBox.innerText += `\n⚠️ 日志连接中断（连续 ${MAX_POLL_FAILURES} 次失败），训练可能仍在后台运行\n`;
+                showToast("日志连接中断，请检查网络或刷新页面", "error");
+            }
         }
 
     }, 3000);
