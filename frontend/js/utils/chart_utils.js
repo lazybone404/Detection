@@ -105,16 +105,7 @@ export function initSingleChart(chart, title, color = '#3b82f6') {
 
         series: [],
 
-        graphic: [{
-            type: 'text',
-            left: 'center',
-            top: 'middle',
-            style: {
-                text: '请选择实验并点击加载',
-                fill: '#999',
-                fontSize: 14
-            }
-        }]
+        graphic: []  // 占位提示通过页面 statusText 展示，避免 ECharts merge 模式清除失败
     }, true);
 }
 
@@ -160,16 +151,7 @@ export function initSimpleChart(chart, title, color = '#3b82f6') {
 
         series: [],
 
-        graphic: [{
-            type: 'text',
-            left: 'center',
-            top: 'middle',
-            style: {
-                text: '请选择实验并点击加载',
-                fill: '#999',
-                fontSize: 14
-            }
-        }]
+        graphic: []  // 占位提示通过页面 statusText 展示，避免 ECharts merge 模式清除失败
     }, true);
 }
 
@@ -177,78 +159,49 @@ export function initSimpleChart(chart, title, color = '#3b82f6') {
 // ==================== 模式切换 ====================
 
 /**
- * 切换图表显示模式（保留数据）
- * @param {echarts.ECharts} chart
+ * 切换图表显示模式（保留数据）。
+ * 采用销毁+重建策略，避免 notMerge 模式下 ECharts 内部状态不一致导致的
+ * cartesian2d 初始化错误。
+ *
+ * @param {echarts.ECharts} chart - 当前图表实例（会被销毁）
  * @param {'advanced'|'simple'} mode
  * @param {object[]} currentSeries - 当前系列数据
  * @param {string} title - 图表标题
  * @param {string} color - 颜色
  * @param {boolean} isSingleExp - 是否单实验（决定 areaStyle）
+ * @returns {echarts.ECharts} 新的图表实例
  */
 export function toggleChartMode(chart, mode, currentSeries, title, color, isSingleExp) {
-    const series = currentSeries.map(s => {
-        const cloned = { ...s };
-        if (mode === 'simple') {
-            // 简洁模式：去掉 areaStyle
-            delete cloned.areaStyle;
-        } else if (isSingleExp) {
-            // 高级模式 + 单实验：恢复 areaStyle
-            cloned.areaStyle = {
-                color: makeGradientColor(color),
-                opacity: s.name.includes('val') ? 0.4 : 0.8
-            };
-        }
-        return cloned;
-    });
+    ensureEcharts();
+    const dom = chart.getDom();
+    chart.dispose();
 
-    const isAdvanced = mode === 'advanced';
+    const newChart = echarts.init(dom);
 
-    chart.setOption({
-        grid: isAdvanced ? { ...GRID_ADVANCED } : { ...GRID_SIMPLE },
-        toolbox: isAdvanced ? {
-            right: 10,
-            top: 0,
-            feature: { saveAsImage: { title: '保存为图片', pixelRatio: 2 } }
-        } : null,
-        dataZoom: isAdvanced ? [{
-            type: 'slider',
-            start: 0,
-            end: 100,
-            height: 22,
-            bottom: 30,
-            borderColor: '#d1d5db',
-            fillerColor: '#3b82f620',
-            handleStyle: { color: '#3b82f6' }
-        }] : null,
-        yAxis: {
-            splitLine: {
-                lineStyle: isAdvanced
-                    ? { type: 'dashed', color: '#e5e7eb' }
-                    : { color: '#e5e7eb' }
+    if (mode === 'simple') {
+        initSimpleChart(newChart, title, color);
+    } else {
+        initSingleChart(newChart, title, color);
+    }
+
+    // 有缓存数据时恢复数据
+    if (currentSeries && currentSeries.length > 0) {
+        const series = currentSeries.map(s => {
+            const cloned = { ...s };
+            if (mode === 'simple') {
+                delete cloned.areaStyle;
+            } else if (isSingleExp) {
+                cloned.areaStyle = {
+                    color: makeGradientColor(color),
+                    opacity: s.name.includes('val') ? 0.4 : 0.8
+                };
             }
-        },
-        tooltip: isAdvanced ? {
-            trigger: 'axis',
-            valueFormatter: (val) => {
-                if (val == null) return '-';
-                return Number(val).toFixed(4);
-            }
-        } : { trigger: 'axis' },
-        title: {
-            text: title,
-            left: 'center',
-            top: isAdvanced ? 4 : undefined,
-            textStyle: {
-                fontSize: 14,
-                fontWeight: 600,
-                color: '#374151',
-                overflow: 'truncate',
-                width: 200
-            }
-        },
-        series,
-        graphic: null  // 清除占位（replace 模式）
-    }, true);
+            return cloned;
+        });
+        updateChart(newChart, series);
+    }
+
+    return newChart;
 }
 
 
@@ -331,8 +284,6 @@ export function buildSeries(exps, results) {
 // ==================== 更新图表 ====================
 
 export function updateChart(chart, series, xData = null) {
-    // 先单独清除 graphic（merge 模式下 null 可能不生效）
-    chart.setOption({ graphic: [] }, false);
     const option = {
         legend: { data: series.map(s => s.name) },
         series

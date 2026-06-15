@@ -38,16 +38,20 @@ let currentExpCount = 0;
 
 
 // ================= 初始化 =================
-// ES module 默认 defer，执行时 DOM 已就绪，无需 window.onload
+// ES module defer 时 DOM 就绪，但 Tailwind CDN 的 CSS 生成是异步的，
+// 直接 init ECharts 可能拿到 0×0 的容器 → Cannot read properties of undefined (reading 'get')
 (async function init() {
+    await new Promise(r => setTimeout(r, 100));  // 等 Tailwind CSS 注入完成
     initChart();
     await loadProjects();
 
     document.getElementById("refreshBtn")?.addEventListener("click", () =>
-        withLoading(loadMetrics)
+        withLoading(loadMetrics).catch(e => console.error(e))
     );
     document.getElementById("clearBtn")?.addEventListener("click", clearAll);
-    document.getElementById("loadFilesBtn")?.addEventListener("click", loadFilesHandler);
+    document.getElementById("loadFilesBtn")?.addEventListener("click", () =>
+        withLoading(loadFilesHandler).catch(e => console.error(e))
+    );
 
     // 图表模式切换
     document.querySelectorAll(".chart-mode-toggle").forEach(toggle => {
@@ -71,13 +75,18 @@ function onModeToggle(e) {
     if (!chart) return;
 
     chartModes[chartName] = mode;
-    toggleChartMode(
+    const newChart = toggleChartMode(
         chart, mode,
         chartSeriesCache[chartName] || [],
         titleMap[chartName],
         colorMap[chartName],
         currentExpCount === 1
     );
+
+    // 更新模块级引用（toggleChartMode 会销毁旧实例、创建新实例）
+    if (chartName === 'lossChart') lossChart = newChart;
+    else if (chartName === 'prChart') prChart = newChart;
+    else if (chartName === 'mapChart') mapChart = newChart;
 }
 
 
@@ -198,8 +207,15 @@ async function loadMetrics() {
     const project = getProject();
     const exps = getSelectedExps();
 
-    if (!project || exps.length === 0) {
-        setStatus("请选择实验");
+    if (!project) {
+        setStatus("请先选择项目");
+        showToast("请先选择项目", "info");
+        return;
+    }
+
+    if (exps.length === 0) {
+        setStatus("请至少勾选一个实验");
+        showToast("请至少勾选一个实验", "info");
         return;
     }
 
@@ -302,8 +318,14 @@ async function loadFilesHandler() {
     const project = getProject();
     const exp = document.getElementById("fileExpSelect")?.value;
 
-    if (!project || !exp) {
-        setStatus("请选择文件实验");
+    if (!project) {
+        setStatus("请先选择项目");
+        showToast("请先选择项目", "info");
+        return;
+    }
+    if (!exp) {
+        setStatus("请先选择文件实验");
+        showToast("请先在下拉框中选择实验", "info");
         return;
     }
 

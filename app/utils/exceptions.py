@@ -50,6 +50,10 @@ class ModelNotFoundError(NotFoundError):
 
 
 class DetectionError(InferenceError):
+    """未检测到目标是正常业务结果，非系统内部错误，不记 traceback。"""
+
+    internal = False
+
     def __init__(self, message="未检测到目标"):
         super().__init__(message, error_code=2002)
 

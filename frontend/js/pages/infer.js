@@ -174,7 +174,7 @@ inferBtn.onclick = async () => {
                 heatmapImg.src = "data:image/png;base64," + heatmapData;
                 // 修改标签为热力图
                 const label = detectCard.querySelector("span");
-                if (label) label.textContent = "🔥 热力图";
+                if (label) label.textContent = "热力图";
                 detectCard.classList.remove("hidden");
             }
 

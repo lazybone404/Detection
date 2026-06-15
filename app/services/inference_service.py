@@ -4,7 +4,7 @@ import torch
 from PIL import Image
 
 from ..utils.logger import logger
-from ..utils.exceptions import BadRequestError, InferenceError
+from ..utils.exceptions import BadRequestError, InferenceError, DetectionError
 from ..models.model_registry import get_model, get_model_type
 from ..utils.image_utils import preprocess_image
 from ..utils.gradcam import generate_gradcam_heatmap, overlay_heatmap_on_image
@@ -105,7 +105,7 @@ class InferenceService:
         boxes = results[0].boxes.data.cpu().numpy()
 
         if boxes.shape[0] == 0:
-            raise InferenceError("未检测到目标")
+            raise DetectionError("未检测到目标")
 
         annotated_image = results[0].plot()
 
