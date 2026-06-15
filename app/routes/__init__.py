@@ -1,14 +1,3 @@
-from .train_routes import train_bp
-from .infer_routes import infer_bp
-from .dataset_routes import dataset_bp
-from .model_routes import model_bp
-from .metrics_routes import metrics_bp
-from .stream_routes import stream_bp
-
-def register_routes(app):
-    app.register_blueprint(train_bp)
-    app.register_blueprint(infer_bp)
-    app.register_blueprint(dataset_bp)
-    app.register_blueprint(model_bp)
-    app.register_blueprint(metrics_bp)
-    app.register_blueprint(stream_bp)
+# 该文件仅用于标识 routes 为 Python 包。
+# Blueprint 在 app.py 中直接导入并注册，不存在于此文件，以避免循环导入。
+# 原有的 register_routes() 已废弃移除。
