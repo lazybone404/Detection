@@ -39,6 +39,9 @@ app/training_logs.txt
 # ===== 用户上传数据 =====
 app/uploaded_datasets/
 
+# ===== Vue 前端 (前端代码在 git 中，仅排除运行时产物) =====
+frontend-vue/node_modules/
+
 # ===== 测试用例 (含医学影像，不应入库) =====
 测试用例/
 

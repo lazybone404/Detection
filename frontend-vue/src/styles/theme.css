@@ -1,0 +1,177 @@
+/* ============================================
+ * 全局主题样式 — 覆盖 Element Plus 默认变量
+ * ============================================ */
+
+/* -------- Element Plus CSS 变量覆盖 -------- */
+:root {
+  /* 主色调：偏紫的蓝色，更现代 */
+  --el-color-primary: #6366f1;
+  --el-color-primary-light-3: #818cf8;
+  --el-color-primary-light-5: #a5b4fc;
+  --el-color-primary-light-7: #c7d2fe;
+  --el-color-primary-light-8: #ddd6fe;
+  --el-color-primary-light-9: #ede9fe;
+  --el-color-primary-dark-2: #4f46e5;
+  --el-color-primary-rgb: 99, 102, 241;
+
+  /* 成功 / 警告 / 危险 微调饱和度 */
+  --el-color-success: #10b981;
+  --el-color-warning: #f59e0b;
+  --el-color-danger: #ef4444;
+
+  /* 圆角统一加大 */
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 20px;
+
+  /* 字体 */
+  --el-font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  /* 背景色 */
+  --app-bg: #f1f5f9;
+  --app-card-bg: #ffffff;
+}
+
+/* -------- 全局 reset -------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--el-font-family);
+  background: var(--app-bg);
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* -------- Element Plus 组件级微调 -------- */
+
+/* 卡片：更柔和阴影 + 更大圆角 */
+.el-card {
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow:
+    0 1px 3px rgba(0,0,0,0.04),
+    0 1px 2px rgba(0,0,0,0.06) !important;
+  transition: box-shadow 0.2s ease;
+}
+.el-card:hover {
+  box-shadow:
+    0 4px 12px rgba(0,0,0,0.06),
+    0 2px 6px rgba(0,0,0,0.08) !important;
+}
+
+/* 表格行 hover */
+.el-table__body tr:hover > td {
+  background-color: #eef2ff !important;
+}
+
+/* 按钮：稍增圆角 */
+.el-button {
+  border-radius: 8px !important;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+.el-button--primary {
+  box-shadow: 0 1px 3px rgba(99,102,241,0.3);
+}
+.el-button--primary:hover {
+  box-shadow: 0 4px 12px rgba(99,102,241,0.4);
+  transform: translateY(-1px);
+}
+
+/* 输入框 / 选择器 */
+.el-input__wrapper,
+.el-select .el-input__wrapper {
+  border-radius: 8px !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+}
+.el-input__wrapper:hover,
+.el-select:hover .el-input__wrapper {
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08) !important;
+}
+
+.el-select .el-input.is-focus .el-input__wrapper {
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 0 3px rgba(99,102,241,0.15) !important;
+}
+
+/* 上传拖拽区 */
+.el-upload-dragger {
+  border-radius: 12px !important;
+  border: 2px dashed #cbd5e1 !important;
+}
+.el-upload-dragger:hover {
+  border-color: var(--el-color-primary) !important;
+  background: #eef2ff !important;
+}
+
+/* 进度条 */
+.el-progress-bar__outer {
+  border-radius: 8px !important;
+  background-color: #e2e8f0 !important;
+}
+.el-progress-bar__inner {
+  border-radius: 8px !important;
+}
+
+/* 对话框 */
+.el-message-box {
+  border-radius: 12px !important;
+}
+.el-message {
+  border-radius: 10px !important;
+}
+
+/* 开关 */
+.el-switch.is-checked .el-switch__core {
+  background-color: var(--el-color-primary) !important;
+  border-color: var(--el-color-primary) !important;
+}
+
+/* 标签页坏 */
+.el-checkbox__input.is-checked .el-checkbox__inner {
+  background-color: var(--el-color-primary) !important;
+  border-color: var(--el-color-primary) !important;
+}
+
+/* -------- 页面标题通用样式 -------- */
+.page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 24px;
+  letter-spacing: -0.5px;
+}
+
+/* -------- 滚动条美化 -------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* -------- 路由过渡动画 -------- */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
