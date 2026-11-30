@@ -16,7 +16,8 @@
 | 层级 | 技术 |
 |------|------|
 | 后端框架 | Flask + Flask-CORS |
-| 前端 | 原生 JavaScript (ES Modules) + Tailwind CSS (CDN) + ECharts |
+| 前端（主） | Vue 3 + TypeScript + Vite + Tailwind CSS + ECharts（`frontend-vue/`，构建产物由 Flask 托管） |
+| 前端（旧版） | 原生 JavaScript (ES Modules) + Tailwind CSS (CDN) + ECharts（`frontend/`，保留参考，不再是入口） |
 | 目标检测 | Ultralytics YOLO11 |
 | 分类模型 | PyTorch (torchvision ResNet18/50) |
 | 图像处理 | OpenCV + Pillow |
@@ -63,7 +64,17 @@ Detection/
 │   │   ├── train_queue.py          # 训练进程间通信队列
 │   │   └── page_renderer.py        # Jinja2 页面布局组合
 │   └── weights_models/             # 模型权重文件（Git 忽略，需自行获取）
-├── frontend/
+├── frontend-vue/                   # 主前端（Vue 3 + TypeScript）
+│   ├── src/
+│   │   ├── views/                  # 5 个页面：Train / Infer / Dataset / ModelManage / Metrics
+│   │   ├── components/             # 图表、通用组件、布局
+│   │   ├── composables/            # useChart、usePolling
+│   │   ├── api/                    # 按模块拆分的请求层
+│   │   ├── router/index.ts         # hash 路由
+│   │   └── styles/theme.css
+│   ├── vite.config.ts
+│   └── dist/                       # 构建产物（Git 忽略），由 Flask 托管
+├── frontend/                       # 旧版前端（Jinja2 + 原生 JS，保留参考）
 │   ├── layout/
 │   │   └── base.html               # 公共布局（左侧导航 + Tailwind CSS CDN）
 │   ├── pages/                      # 各页面 HTML
@@ -85,6 +96,7 @@ Detection/
 ### 环境要求
 
 - Python 3.8+
+- Node.js 18+（构建 `frontend-vue` 时需要）
 - CUDA 兼容 GPU（可选，无 GPU 时自动回退到 CPU）
 
 ### 安装依赖
@@ -107,15 +119,39 @@ pip install flask flask-cors ultralytics torch torchvision opencv-python pillow 
 
 YOLO 基础权重（`yolo11n.pt` ~ `yolo11x.pt`）由 Ultralytics 在首次使用时自动下载。
 
+### 构建前端
+
+仓库不含构建产物，首次运行前先构建：
+
+```bash
+cd frontend-vue
+npm install
+npm run build
+```
+
 ### 启动
 
 ```bash
 python run.py
 ```
 
-服务默认运行在 `http://localhost:5050`，Debug 模式开启。
+服务默认运行在 `http://localhost:5050`，Debug 模式开启，Flask 托管 `frontend-vue/dist`。
+
+### 前端开发模式
+
+需要热更新时开两个终端：
+
+```bash
+# 终端 1
+python run.py                    # 5050
+
+# 终端 2
+cd frontend-vue && npm run dev   # 5173，/api 已代理到 5050
+```
 
 ## 前端页面
+
+路由为 hash 模式，实际访问形如 `http://localhost:5050/#/train`。
 
 | 路由 | 页面 | 功能 |
 |------|------|------|
